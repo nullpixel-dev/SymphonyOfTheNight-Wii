@@ -1,0 +1,24 @@
+# built, or made by setup.sh from your own disc
+build/
+work/
+__pycache__/
+*.o
+*.d
+*.elf
+*.dol
+# never commit the game's data, or anything made from it
+gen/
+*.bin
+*.cue
+*.img
+*.iso
+*.zip
+*.7z
+*.mcr
+*.log
+*.wav
+*.ppm
+.DS_Store
+*.code
+*.sav
+*.xz
