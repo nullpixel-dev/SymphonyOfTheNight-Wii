@@ -10,7 +10,7 @@ Konami's 1997 PlayStation game as a native Wii program, made for the fan-made [S
 * **Saves** to an ordinary PlayStation memory card file, so saves can be moved to and from emulators
 * Classic Controller, GameCube pad, Wii Remote and Nunchuk
 
-**There is no game data here.** You need your own disc. Nothing made from the disc is here either: no translated code, no pictures, no sounds.
+**There is no game data here.** You need your own discs, see [Build it](#build-it-step-by-step). Nothing made from the disc is here either: no translated code, no pictures, no sounds.
 
 ## Where it stands
 
@@ -26,28 +26,74 @@ It is being played on a real Wii, from the prologue through the first areas and 
 
 If something goes wrong, open an issue and attach `cps2/sotn.log` from your card or stick.
 
-## The disc
+## Build it, step by step
 
-A `.bin` with 2352 bytes a sector (the usual `.bin` and `.cue`) of one of these:
+There is no ready-made download: you make the game disc from your own discs, then build the Wii program from that. Both happen on your own computer.
 
-* **SOTN Ultimate v1.6**, 677,667,648 bytes, MD5 `bb540de60ee3b245ae793847ffef39ab`. This is the one it is made for. You make it from your own disc, as its page says.
-* **SOTN Ultimate v1.5**: an earlier build of this port was tested with it on a computer.
-* The plain US release (SLUS-00067) should work too, and has not been tried.
+### What you need
 
-## Build it
+**Three disc images, dumped from your own copies.** Please do not ask for them here. SOTN Ultimate checks these exact versions:
 
-You need devkitPPC with libogc and libfat (devkitPro's `wii-dev` group), and Python 3.
+| Game | Image to use | Size in bytes | MD5 |
+|---|---|---|---|
+| Castlevania: Symphony of the Night, PlayStation, USA (SLUS-00067) | Track 1 `.bin` | 538,655,040 | `acbb3a2e4a8f865f363dc06df147afa2` |
+| Akumajou Dracula X: Gekka no Yasoukyoku, Sega Saturn, Japan (T-9527G, v1.400, the "2M" one) | Track 1 `.bin` | 481,720,176 | `32f037579707e192320db6e8f24ef571` |
+| Castlevania: The Dracula X Chronicles, PSP, USA (ULUS-10277) | `.iso` | 1,111,359,488 | `9734bc89f4956324c28df897e25f1a71` |
+
+**The SOTN Ultimate v1.6 builder**, a web page that runs on your own computer:
+
+* Builder: [builder.html](https://github.com/renanbianchi/sotn-ultimate/releases/download/v1.6/builder.html), from the [v1.6 release](https://github.com/renanbianchi/sotn-ultimate/releases/tag/v1.6)
+* Project: [github.com/renanbianchi/sotn-ultimate](https://github.com/renanbianchi/sotn-ultimate)
+
+**On a Mac or Linux computer:**
+
+* [devkitPro](https://devkitpro.org/wiki/Getting_Started) with its `wii-dev` group (devkitPPC, libogc and libfat)
+* Python 3
+* about 3 GB of free space
+
+### 1. Make the SOTN Ultimate disc
+
+1. Download `builder.html` and open it in Chrome, Edge or Firefox.
+2. Drop the three disc images on the page.
+3. Press **Build the disc**, then **Save the .bin**. The Wii version does not need the `.cue`.
+
+The `.bin` should be 677,667,648 bytes, with the MD5 `bb540de60ee3b245ae793847ffef39ab`. Your discs are not uploaded anywhere.
+
+### 2. Get this code
 
 ```sh
-sh setup.sh "/path/to/the disc.bin"
+git clone https://github.com/nullpixel-dev/SymphonyOfTheNight-Wii.git
+cd SymphonyOfTheNight-Wii
+```
+
+### 3. Translate the game
+
+```sh
+sh setup.sh "/path/to/SOTN Ultimate (PS1 Version) v1.6.bin"
+```
+
+This takes a minute or so, and writes the translated code into `work/gen`.
+
+### 4. Build the Wii program
+
+```sh
 make -j4
 ```
 
-`setup.sh` writes the translated code into `work/gen`, and takes a minute or so. `make` compiles about 220 files, which takes a while the first time. It gives two files that belong together: `build/boot.dol`, the program, and `build/sotn.code`, the castle's areas.
+It compiles about 220 files, which takes a while the first time. It gives two files that belong together:
+
+* `build/boot.dol`, the program
+* `build/sotn.code`, the castle's areas
+
+If it says `DEVKITPPC is not set`, open a new terminal after installing devkitPro and try again.
+
+### Other versions of the disc
+
+An earlier build of this port was tested on a computer with SOTN Ultimate v1.5. The plain US PlayStation disc should work too, as one `.bin` of 2352 bytes a sector, but it has not been tried.
 
 ## Run
 
-1. Copy the disc's `.bin` to your SD card or USB stick as `cps2/sotn/sotn.bin`. The folder is called `cps2` because this port shares it with our other games.
+1. Copy the SOTN Ultimate `.bin` to your SD card or USB stick and rename it, so that it is `cps2/sotn/sotn.bin`. The folder is called `cps2` because this port shares it with our other games.
 2. Copy `build/sotn.code` to the same folder.
 3. Copy `build/boot.dol` to the same card or stick as `apps/sotn/boot.dol`.
 4. Start it from the Homebrew Channel.
