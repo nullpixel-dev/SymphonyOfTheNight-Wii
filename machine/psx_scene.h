@@ -24,13 +24,13 @@ public:
     uint64_t odd = 0, runs = 0, verts = 0, pages = 0, waits = 0, full = 0; const char *what = "";
     void Fill(int x, int y, int w, int h, uint16_t colour) override;
     bool Off(int x0, int y0, int x1, int y1) override { // (drawn among the textures, by the chip here: Symphony's melting screen, and what is gone of its gauge)
-        if (!m_whole || (m_area[0] < 512 && x0 < 512)) return false;
+        if (!m_whole || (m_area[0] < 512 && x0 < 512 && !m_strip)) return false;
         x0 = std::max(x0, m_area[0]), y0 = std::max(y0, m_area[1]), x1 = std::min({x1, m_area[2], 1024}), y1 = std::min({y1, m_area[3], 512}); if (x0 >= x1 || y0 >= y1) return true;
         if (!m_off) m_offs = {x0, y0, x1 - x0, y1 - y0}, m_off = true; else { const int a = std::min(m_offs.x, x0), b = std::min(m_offs.y, y0); m_offs.w = std::max(m_offs.x + m_offs.w, x1) - a, m_offs.h = std::max(m_offs.y + m_offs.h, y1) - b, m_offs.x = a, m_offs.y = b; }
         return true;
     }
     void Offs() { if (m_off) m_off = false, Wrote(m_offs.x, m_offs.y, m_offs.w, m_offs.h); }
-    void Area(int x0, int y0, int x1, int y1) override { Offs(), Shifted(), Flush(); m_area[0] = x0, m_area[1] = y0, m_area[2] = x1 + 1, m_area[3] = y1 + 1; m_apart = false; if (m_whole && x0 < 512 && x1 > x0 && y1 > y0) Hold(x0, y0, x1 + 1 - x0, y1 + 1 - y0); SetArea(x0, y0, x1, y1); }
+    void Area(int x0, int y0, int x1, int y1) override { Offs(), Shifted(), Flush(); m_area[0] = x0, m_area[1] = y0, m_area[2] = x1 + 1, m_area[3] = y1 + 1; m_apart = false; m_strip = m_whole && x0 < 512 && x1 > x0 && x1 - x0 < 64 && y1 > y0 && !Shows2(x0, y0, x1 + 1 - x0, y1 + 1 - y0); if (m_whole && !m_strip && x0 < 512 && x1 > x0 && y1 > y0) Hold(x0, y0, x1 + 1 - x0, y1 + 1 - y0); SetArea(x0, y0, x1, y1); }
     void Poly(const PsxVertex *p, int n, bool shade, bool tex, bool semi, bool raw, uint32_t clut, uint32_t page) override;
     void Rect(int x, int y, int w, int h, int u, int v, uint32_t colour, bool tex, bool semi, bool raw, uint32_t clut, uint32_t mode) override;
     void Wrote(int x, int y, int w, int h) override;
@@ -58,10 +58,11 @@ private:
     const uint16_t *m_vram;
     enum { kMost = 2048 }; int m_width = 320; bool m_whole = false; struct Shows { int x, y, w, h; } m_shows[2] = {}, m_held[4] = {}, m_took = {}, m_offs = {}; int m_holds = 0; bool m_fresh = true; // (held: parts of the picture copied elsewhere on the screens; took: what was grabbed last)
     bool Drawn(int x, int y, int w, int h) const { auto in = [&](const Shows &s) { return s.w && x < s.x + s.w && x + w > s.x && y < s.y + s.h && y + h > s.y; }; if (in(m_shows[0]) || in(m_shows[1])) return true; for (const Shows &s : m_held) if (in(s)) return true; return false; }
+    bool Shows2(int x, int y, int w, int h) const { for (const Shows &s : m_shows) if (s.w && x < s.x + s.w && x + w > s.x && y < s.y + s.h && y + h > s.y) return true; return false; }
     bool Seen(int x, int y) const { for (const Shows &s : m_shows) if (s.w && x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) return true; return false; } // (on a screen that is shown: all of it was drawn. Elsewhere a figure is drawn on nothing: Dracula, as he changes)
     void Hold(int x, int y, int w, int h) { for (const Shows &s : m_shows) if (x < s.x + s.w && x + w > s.x && y < s.y + s.h && y + h > s.y) return; m_fresh = true; if (w < 1000) m_apart = true, m_topSet = m_topClear = false; for (const Shows &s : m_held) if (s.x == x && s.y == y && s.w == w && s.h == h) return; m_held[m_holds++ & 3] = {x, y, w, h}; } // (drawn to, and not shown: Cerberus's fire)
     void Screen(uint32_t page, int u0, int v0, int u1, int v1) { if (!m_whole || (page & 15) > 7 || (!(page & 16) && v1 < 16)) return;  const int k = page >> 7 & 1 ? 2 : 4; if (Drawn(static_cast<int>(page & 15) * 64 + u0 / k, static_cast<int>(page >> 4 & 1) * 256 + v0, (u1 - u0) / k + 1, v1 - v0 + 1)) odd++, what = "the screen as a texture of few colours"; }
-     int m_area[4] = {}; bool m_off = false, m_apart = false, m_topSet = false, m_topClear = false; // (apart: what is drawn now is not shown; since then, texels with the top bit, and without)
+     int m_area[4] = {}; bool m_off = false, m_strip = false /* (what is drawn now is a texture in the making: the chain of the Outer Wall's lift, painted with texels as they are and then had as one of 16 colours) */, m_apart = false, m_topSet = false, m_topClear = false; // (apart: what is drawn now is not shown; since then, texels with the top bit, and without)
     Vertex m_v[kMost + 8]; int m_n = 0; State m_state;
     uint32_t m_window = 0; struct { uint32_t page = ~0u, clut = 0, window = 0, stamp = 0; } m_tiled; uint16_t m_tile[256 * 64]; bool Tiled(uint32_t clut, uint32_t page);
     uint32_t m_used[2] = {};                                              // the pages that what is not surely drawn yet has
